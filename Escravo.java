@@ -1,15 +1,15 @@
-import java.io.IOException;
-import java.net.DatagramPacket;
-import java.net.DatagramSocket;
-import java.net.InetAddress;
-import java.net.SocketException;
-import java.net.UnknownHostException;
-import java.nio.charset.StandardCharsets;
+import java.io.IOException; // erro de entrada/saida
+import java.net.DatagramPacket; // pacote UDP
+import java.net.DatagramSocket; // socket UDP
+import java.net.InetAddress; // endereco IP
+import java.net.SocketException; // erro de socket 
+import java.net.UnknownHostException; // endereco IP desconhecido
+import java.nio.charset.StandardCharsets; // ? conversao de bytes para texto
 
 public class Escravo {
     public static void main(String[] args) {
         // Parametros: id, operacao, voltas, porta local, IP e porta do proximo processo.
-        if (args.length != 6) {
+        if (args.length != 6) { // verifica se a quantidade de argumentos recebidos e valida
             falhar("Uso: java Escravo <id> <operacao> <voltas> <portaLocal> <ipProximo> <portaProximo>");
             return;
         }
@@ -23,16 +23,17 @@ public class Escravo {
 
         try {
             // Converte os argumentos de texto recebidos pela linha de comando.
+            // id, operacao, voltas e portas devem ser numeros inteiros
             id = Integer.parseInt(args[0]);
             operacao = Integer.parseInt(args[1]);
             voltas = Integer.parseInt(args[2]);
             portaLocal = Integer.parseInt(args[3]);
-            enderecoProximo = InetAddress.getByName(args[4]);
-            portaProximo = Integer.parseInt(args[5]);
-        } catch (NumberFormatException e) {
+            enderecoProximo = InetAddress.getByName(args[4]); // transforma o endereco IP do proximo processo em um objeto InetAddress
+            portaProximo = Integer.parseInt(args[5]); // transforma a porta do proximo processo em um inteiro
+        } catch (NumberFormatException e) { // captura a excecao caso algum argumento nao seja um numero inteiro
             falhar("id, operacao, voltas e portas devem ser numeros inteiros.");
             return;
-        } catch (UnknownHostException e) {
+        } catch (UnknownHostException e) { // captura a excecao caso o endereco IP do proximo processo seja invalido
             falhar("endereco do proximo processo invalido. " + e.getMessage());
             return;
         }
@@ -56,16 +57,17 @@ public class Escravo {
         }
 
         // O socket escuta na porta local deste Escravo ate terminar todas as voltas.
-        try (DatagramSocket socket = new DatagramSocket(portaLocal)) {
+        // scket UDP e fechado automaticamente ao sair deste bloco try-with-resources.
+        try (DatagramSocket socket = new DatagramSocket(portaLocal)) { // abre o socket UDP na porta local do Escravo
             for (int volta = 1; volta <= voltas; volta++) {
                 // Cada Escravo espera o token, altera seu valor e o encaminha.
                 System.out.println("Escravo " + id + " aguardando o token.");
-                int token = receberToken(socket);
-                token = aplicarOperacao(token, operacao);
+                int token = receberToken(socket); // espera o token do processo anterior
+                token = aplicarOperacao(token, operacao); // aplica a operacao recebida pela linha de comando ao token
                 enviarToken(socket, token, enderecoProximo, portaProximo);
                 System.out.println("Escravo " + id + " enviou o token " + token);
             }
-        } catch (SocketException e) {
+        } catch (SocketException e) { // captura a excecao caso ocorra algum erro ao abrir o socket UDP
             falhar("ao abrir o socket UDP: " + e.getMessage());
         } catch (IOException e) {
             falhar("na comunicacao UDP: " + e.getMessage());
@@ -74,10 +76,10 @@ public class Escravo {
 
     private static void enviarToken(DatagramSocket socket, int token, InetAddress endereco, int porta)
             throws IOException {
-        // O token e enviado como texto para o endereco e a porta do proximo processo.
-        byte[] dados = Integer.toString(token).getBytes(StandardCharsets.UTF_8);
+        //  O token e enviado como texto para o endereco e a porta do proximo processo.
+        byte[] dados = Integer.toString(token).getBytes(StandardCharsets.UTF_8); // converte o token em bytes usando UTF-8
         DatagramPacket pacote = new DatagramPacket(dados, dados.length, endereco, porta);
-        socket.send(pacote);
+        socket.send(pacote); // envia o pacote UDP para o proximo processo
     }
 
     private static int receberToken(DatagramSocket socket) throws IOException {
